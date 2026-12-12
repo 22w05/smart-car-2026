@@ -1,0 +1,17 @@
+# 本地招新资料和系统临时文件
+/2026 年智能车队招新项目说明.docx
+/略缩车模.png
+/.~*.docx
+/~$*.docx
+.DS_Store
+
+# 视觉环境和缓存
+/vision/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# STM32 构建产物
+/control/**/build/
+/control/**/Debug/
+/control/**/Release/
