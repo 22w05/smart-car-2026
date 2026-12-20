@@ -13,6 +13,21 @@
 
 项目要点和进展见 [project_agent.md](project_agent.md)，AI 协作见 [AI 使用记录](docs/AI使用记录.md)。
 
+## 视觉工程运行
+
+进入 [vision 开发分支](https://github.com/22w05/smart-car-2026/tree/vision)，源码位于 `vision/code/`，预训练模型位于 `vision/models/`。在本地 Python 虚拟环境中安装 `ultralytics`、`opencv-python`、`numpy`、`pyserial` 和 `lap`。已在 macOS 的 Python 3.14.3 环境验证。
+
+从 `vision/` 目录启动（Windows 可先激活自己的 Python 虚拟环境，使用 `python` 执行对应脚本）：
+
+```bash
+./.venv-yolo/bin/python code/gesture_recognition.py
+./.venv-yolo/bin/python code/person_tracking.py
+```
+
+Mac 上也可双击 `识别三个手势.command` 或 `人体连续追踪.command`。手势程序默认只识别并显示指令，握拳时按当前方向转向，松开停止，V 字切换下次转向的方向。实际串口联调时传入 `--port` 和本机设备名，例如 `/dev/cu.usbserial-1140` 或 `COM3`，默认波特率 9600。
+
+硬件方向的文档见 [驱动板原理图与 PCB 设计方案](hardware/pcb/驱动板原理图与PCB设计方案.md)。
+
 ## 分支协作
 
 `main` 保存稳定版本，`vision`、`control`、`hardware` 分别用来开发各方向的工程。三名成员各用自己的 GitHub 账号提交，并及时推送到对应分支。
