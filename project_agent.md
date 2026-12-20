@@ -10,3 +10,5 @@
 - 2026-12-13 用户反馈 YOLO11n 手部关键点定位偏差，启动脚本默认切换到 `vision/models/yolo26s-pose-hands.pt`。新模型在同一 Python 环境通过握拳、张掌样图推理，每只手输出 21 个关键点，待用原摄像头场景复测。原 YOLO11n 权重保留供对照。[YOLO26s 手部权重来源](https://github.com/vbalab/YOLO26s-pose-hands/blob/e96b7ec64d616ad22662d0978e860c87073f5ef8/yolo26s-pose-hands.pt)
 - 2026-12-18 Mac 已安装 CVAT Community 2.86.0，部署目录 `~/cvat`，使用独立 Colima `cvat` 虚拟机（4 核、6 GiB 内存）。已验证 `http://localhost:8080` 前后端和本地管理员账户，18 个容器正常运行。视频标注可导出 Ultralytics YOLO Segmentation 格式供人体分割模型微调。
 - 2026-12-19 整理 `vision` 分支的模型和启动脚本。当前版本保留 YOLO26s 手部关键点权重、YOLO26n-seg 人体分割权重及检查脚本，移除旧 YOLO11n 手部权重。已核对文件存在及启动脚本语法。
+- 2026-12-20 实现 `vision/gesture_recognition.py` 和可双击的 `vision/识别三个手势.command`。YOLO26s 的 21 个手部关键点用于计算四指关节夹角、伸展比例和拇指位置；姿态不明确时调用 [YOLO26n 手势检测权重](https://huggingface.co/SuperSura/hand-gesture-yolo26n)，置信度至少 0.75 且与主手框 IoU 至少 0.35 才采纳。握拳、张掌、V 字分别输出 START、STOP、REVERSE，默认连续 4 帧确认，同一稳定手势仅触发一次。样图与 32 帧组合视频验证三个指令及点赞不误触发，背向 V 字及小手图仍未稳定识别，待摄像头复测。`send_command()` 当前输出终端文本，后续视蓝牙串口协议补充通信。
+- 2026-12-20 将人体实例分割权重移动至 `vision/models/yolo26n-seg.pt`，视觉权重统一放在 `vision/models/`。人体中心点可用 `result.boxes.xywh` 提取，连续位置及多人 ID 可用预训练模型的 `track` 模式获取。
