@@ -6,7 +6,7 @@
 
 | 目录 | 内容 |
 | --- | --- |
-| [`vision/`](vision/) | 手势识别的 Python 源码和模型 |
+| [`vision/`](vision/) | 手势识别、人体检测与追踪程序、四份模型及人体分割训练资料 |
 | [`control/`](control/) | STM32 工程和串口协议 |
 | [`hardware/pcb/`](hardware/pcb/) | 立创 EDA 工程、原理图、PCB 和 BOM |
 | [`hardware/solidworks/`](hardware/solidworks/) | SolidWorks 零件和装配体 |
@@ -15,7 +15,7 @@
 
 ## 视觉工程运行
 
-进入 [vision 开发分支](https://github.com/22w05/smart-car-2026/tree/vision)，源码位于 `vision/code/`，预训练模型位于 `vision/models/`。在本地 Python 虚拟环境中安装 `ultralytics`、`opencv-python`、`numpy`、`pyserial` 和 `lap`。已在 macOS 的 Python 3.14.3 环境验证。
+视觉工程已汇总至 `main`，后续开发在 [vision 分支](https://github.com/22w05/smart-car-2026/tree/vision) 进行。源码位于 `vision/code/`，三个预训练模型及自训练人体分割模型位于 `vision/models/`。在本地 Python 虚拟环境中安装 `ultralytics`、`opencv-python`、`numpy`、`pyserial` 和 `lap`。已在 macOS 的 Python 3.14.3 环境验证。
 
 从 `vision/` 目录启动（Windows 可先激活自己的 Python 虚拟环境，使用 `python` 执行对应脚本）：
 
@@ -24,7 +24,13 @@
 ./.venv-yolo/bin/python code/person_tracking.py
 ```
 
-Mac 上也可双击 `识别三个手势.command` 或 `人体连续追踪.command`。手势程序默认只识别并显示指令，握拳时按当前方向转向，松开停止，V 字切换下次转向的方向。实际串口联调时传入 `--port` 和本机设备名，例如 `/dev/cu.usbserial-1140` 或 `COM3`，默认波特率 9600。
+Mac 上也可双击 `识别三个手势.command` 或 `人体连续追踪.command`。手势程序默认自动查找并打开 CH340 USB TTL 串口（9600），连接成功后开始识别并发送控制指令。握拳时按当前方向转向，松开停止，V 字切换下次转向的方向。可通过 `--port` 指定本机设备名（如 `COM3`）。
+
+视觉方向的评分项目、四个模型的分工和串口联调说明见 [视觉方向考核与使用说明](vision/README.md)，数据、标注与自训练结果见 [人体实例分割训练说明](vision/人体分割训练/标注说明.md)。
+
+## 控制和硬件
+
+控制方向的最新开发工程在 [control 分支](https://github.com/22w05/smart-car-2026/tree/control)。视觉程序当前默认 9600，联调须依据实物所用固件确认 USART2 的波特率和指令格式。
 
 硬件方向的文档见 [驱动板原理图与 PCB 设计方案](hardware/pcb/驱动板原理图与PCB设计方案.md)。
 
