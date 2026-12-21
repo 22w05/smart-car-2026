@@ -50,7 +50,7 @@ USB TTL 串口采用 9600、8N1，每条指令为一个原始字节。控制协�
 
 默认根据 USB VID:PID `1A86:7523` 自动查找唯一的 CH340 USB TTL，波特率 9600。换 USB 插口时设备名可能变化，程序会自动识别。未找到设备、发现多个匹配设备或打开失败时，程序会列出相关串口并退出，连接成功后才加载模型并启动摄像头。按 `Q` 退出。使用其他串口型号或多个 CH340 时可通过 `--port` 明确指定设备，Windows 例如 `python code/gesture_recognition.py --port COM3`。
 
-2026-12-21 核对 [control 最新开发提交](https://github.com/22w05/smart-car-2026/commit/35f86d8)，顶层 `Core/Src/usart.c` 配置 USART2 为 115200 8N1，嵌套的 `MyDriver/Core/Src/usart.c` 为 9600。当前视觉默认值沿用此前实物 USB TTL 联调参数，若烧录的固件使用 115200，可传入 `--baudrate 115200`。正式联调需进一步确认该固件的命令解析实现与上述单字节协议一致。
+2026-12-21 核对并合入 [control 最新开发提交](https://github.com/22w05/smart-car-2026/commit/9bd6aba)。顶层 `Core/Src/usart.c` 使用 USART2 115200 8N1，`MyDriver/Control.c` 实现四字节帧 `A5 5A CMD (CMD ^ FF)`。指令 `0x00` 为停止，`0x07`、`0x08` 为左、右转，`0x7D` 为保活，`0x7E` 为复位，`0x7F` 为状态查询。PC 控制超时为 500 ms，嵌套的 `MyDriver/Core/Src/usart.c` 仍为 9600。上文记录的视觉程序当前采用旧版单字节协议，后续需适配新版指令帧、停止语义和心跳，再进行实物联调。
 
 ## 四、进阶任务：人体检测与连续追踪
 

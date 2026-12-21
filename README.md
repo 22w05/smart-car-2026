@@ -30,9 +30,9 @@ Mac 上也可双击 `识别三个手势.command` 或 `人体连续追踪.command
 
 ## 控制和硬件
 
-控制方向的最新开发工程在 [control 分支](https://github.com/22w05/smart-car-2026/tree/control)。视觉程序当前默认 9600，联调须依据实物所用固件确认 USART2 的波特率和指令格式。
+最新控制工程已合入 [control/](control/)，后续开发在 [control 分支](https://github.com/22w05/smart-car-2026/tree/control) 进行。顶层新版固件 USART2 使用 115200 8N1 和四字节指令帧；视觉程序当前使用此前实物验证的 9600 单字节协议。新版联调需要完成帧格式、停止指令及心跳适配，详见 [视觉联调说明](vision/README.md)。
 
-硬件方向的文档见 [驱动板原理图与 PCB 设计方案](hardware/pcb/驱动板原理图与PCB设计方案.md)。
+硬件方向的资料见 [缩微车模结构与电气需求分析](hardware/缩微车模结构与电气需求分析.pdf) 和 [驱动板原理图与 PCB 设计方案](hardware/pcb/驱动板原理图与PCB设计方案.md)。
 
 ## 分支协作
 
