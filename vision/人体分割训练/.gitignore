@@ -1,0 +1,5 @@
+# 原始 MOV 超过 GitHub 普通 Git 单文件限制；全部拆分片段随项目提交。
+/原始视频/未命名.mov
+
+# Ultralytics 训练时可自动重建的标签缓存。
+/YOLO预标注/labels/*.cache
