@@ -31,7 +31,7 @@
 
 | 手势 | 程序行为 | STM32 串口字节 |
 | --- | --- | --- |
-| 握拳 | 按当前方向开始转向，保持握拳时维持转向请求 | `0x07` 左转或 `0x08` 右转 |
+| 握拳 | 确认握拳时发送一次当前方向的转向指令 | `0x07` 左转或 `0x08` 右转 |
 | 张开手掌 | 停止转向 | `0x03` |
 | 松开拳头或无手 | 连续四帧未识别为握拳后停止 | `0x03` |
 | V 字 | 切换下一次握拳的转向方向，若此前在转向则先停止 | V 字只修改方向标志 |
@@ -41,14 +41,16 @@ USB TTL 串口采用 9600、8N1，每条指令为一个原始字节。控制协�
 在 `vision/` 目录执行以下命令，也可在 Mac 双击 `识别三个手势.command`。
 
 ```bash
-# 默认纯视觉识别，终端显示待发送的指令
+# 默认检查 USB TTL 串口，连接成功后识别并发送指令
 ./.venv-yolo/bin/python code/gesture_recognition.py
 
-# 接入当前 Mac 的 USB TTL（需按实际串口名修改）
-./.venv-yolo/bin/python code/gesture_recognition.py --port /dev/cu.usbserial-1140
+# 指定其他 USB TTL 串口路径
+./.venv-yolo/bin/python code/gesture_recognition.py --port /dev/cu.usbserial-1130
 ```
 
-按 `Q` 退出。Windows 激活本机 Python 环境后使用 `python code/gesture_recognition.py`，实际串口可指定 `--port COM3` 等设备名。
+默认根据 USB VID:PID `1A86:7523` 自动查找唯一的 CH340 USB TTL，波特率 9600。换 USB 插口时设备名可能变化，程序会自动识别。未找到设备、发现多个匹配设备或打开失败时，程序会列出相关串口并退出，连接成功后才加载模型并启动摄像头。按 `Q` 退出。使用其他串口型号或多个 CH340 时可通过 `--port` 明确指定设备，Windows 例如 `python code/gesture_recognition.py --port COM3`。
+
+2026-12-21 核对 [control 最新开发提交](https://github.com/22w05/smart-car-2026/commit/35f86d8)，顶层 `Core/Src/usart.c` 配置 USART2 为 115200 8N1，嵌套的 `MyDriver/Core/Src/usart.c` 为 9600。当前视觉默认值沿用此前实物 USB TTL 联调参数，若烧录的固件使用 115200，可传入 `--baudrate 115200`。正式联调需进一步确认该固件的命令解析实现与上述单字节协议一致。
 
 ## 四、进阶任务：人体检测与连续追踪
 
@@ -95,3 +97,4 @@ USB TTL 串口采用 9600、8N1，每条指令为一个原始字节。控制协�
 - [人体追踪程序](code/person_tracking.py)及预训练分割模型，演示人物检测、中心坐标、ID 和轨迹。
 - 自训练分割模型、视频数据、标注示例、训练配置和 [训练曲线](人体分割训练/训练结果/person_finetune/results.png)，支撑自定义模型训练考核。
 - [验证集预测效果](人体分割训练/训练结果/person_finetune/val_batch0_pred.jpg)及对应标注，配合展示模型对实际采集场景的分割效果。
+- 项目整体进度及协作记录见 [项目要点](../project_agent.md) 和 [AI 使用记录](../docs/AI使用记录.md)。
