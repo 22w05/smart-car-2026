@@ -1,12 +1,12 @@
 import argparse
 import os
 from collections import deque
-from contextlib import nullcontext
 from pathlib import Path
 
 import cv2
 import numpy as np
 import serial
+from serial.tools import list_ports
 
 
 MODEL_DIR = Path(__file__).resolve().parent.parent / "models"
@@ -17,7 +17,7 @@ COMMANDS = {"FIST": "START", "PALM": "STOP", "V_SIGN": "REVERSE"}
 DETECTED_GESTURES = {"fist": "FIST", "palm": "PALM", "peace": "V_SIGN"}
 MOTION_BYTES = {"FORWARD": 0x05, "BACKWARD": 0x06, "STOP": 0x03,
                 "LEFT": 0x07, "RIGHT": 0x08}
-DEFAULT_PORT = "/dev/cu.usbserial-1140"
+CH340_USB_ID = (0x1A86, 0x7523)
 UNKNOWN = "UNKNOWN"
 V_CONFIDENCE = 0.65
 GESTURE_CONFIDENCE = 0.75
@@ -217,15 +217,13 @@ class GestureConfirmation:
 def send_command(connection, action):
     """向 STM32 发送单个十六进制命令字节。"""
     code = MOTION_BYTES[action]
-    if connection is not None:
-        written = connection.write(bytes([code]))
-        if written != 1:
-            raise serial.SerialTimeoutException(f"发送 {action} 失败")
-        connection.flush()
+    written = connection.write(bytes([code]))
+    if written != 1:
+        raise serial.SerialTimeoutException(f"发送 {action} 失败")
+    connection.flush()
 
     label = f"{action} 0x{code:02X}"
-    prefix = "TX" if connection is not None else "DRY RUN"
-    print(f"{prefix}: {label}", flush=True)
+    print(f"TX: {label}", flush=True)
     return label
 
 
@@ -262,7 +260,6 @@ class RobotController:
 
 def draw_status(frame, gesture, method, confirmation, controller):
     mode = "TURN ACTIVE" if controller.turning else "STOPPED"
-    link = "DRY RUN" if controller.connection is None else "SERIAL"
     if gesture == "V_SIGN":
         progress = f"V votes: {sum(confirmation.v_votes)}/{confirmation.required_frames}"
     else:
@@ -272,7 +269,7 @@ def draw_status(frame, gesture, method, confirmation, controller):
         f"Gesture: {gesture} ({method})",
         f"{progress}   Stable: {confirmation.confirmed}",
         f"Turn: {controller.direction} 0x{MOTION_BYTES[controller.direction]:02X}"
-        f"   {mode}   [{link}]",
+        f"   {mode}   [SERIAL]",
         f"Last command: {controller.last_command}   [Q] Quit",
     ]
     cv2.rectangle(frame, (0, 0), (frame.shape[1], 119), (28, 28, 28), -1)
@@ -317,44 +314,64 @@ def run_recognition(args, pose_model, gesture_model, controller):
                 cv2.destroyAllWindows()
 
 
+def resolve_serial_port(port):
+    """根据 USB 厂商及设备编号查找当前 CH340，或使用指定串口。"""
+    if port is not None:
+        return port
+
+    ports = list(list_ports.comports())
+    matches = [item.device for item in ports if (item.vid, item.pid) == CH340_USB_ID]
+    if len(matches) == 1:
+        return matches[0]
+
+    if len(matches) > 1:
+        raise SystemExit(f"检测到多个 CH340 串口：{'、'.join(matches)}。请使用 --port 指定目标设备。")
+
+    available = "、".join(item.device for item in ports) or "无"
+    raise SystemExit(f"未检测到 CH340 USB TTL。当前可见串口：{available}。请连接设备或使用 --port 指定串口。")
+
+
 def main():
     parser = argparse.ArgumentParser(description="YOLO 实时手势识别与串口控制")
     parser.add_argument("--source", default="0", help="摄像头编号、图片或视频路径")
     parser.add_argument("--confirm-frames", type=int, default=4, help="连续确认帧数")
     parser.add_argument("--device", default="cpu", help="推理设备")
     parser.add_argument("--no-show", action="store_true", help="只输出终端识别结果")
-    parser.add_argument("--port", nargs="?", const=DEFAULT_PORT,
-                        help=f"启用串口发送，可指定设备路径（省略路径时使用 {DEFAULT_PORT}）")
+    parser.add_argument("--port", nargs="?", help="串口设备路径（默认自动查找 CH340 USB TTL）")
     parser.add_argument("--baudrate", type=int, default=9600, help="串口波特率")
     parser.add_argument("--direction", choices=["left", "right"], default="left",
                         help="握拳首次启动时的转向方向")
-    parser.add_argument("--dry-run", action="store_true", help="只显示待发送的指令")
     args = parser.parse_args()
     if args.confirm_frames < 1:
         parser.error("--confirm-frames 必须大于等于 1")
 
-    os.environ.setdefault("ULTRALYTICS_SAFE_LOAD", "1")
-    from ultralytics import YOLO
-
-    pose_model = YOLO(str(POSE_MODEL))
-    gesture_model = YOLO(str(GESTURE_MODEL))
+    port = resolve_serial_port(args.port)
+    print(f"正在检查串口：{port} ({args.baudrate} bps)", flush=True)
+    try:
+        connection = serial.serial_for_url(
+            port, baudrate=args.baudrate, timeout=1, write_timeout=1,
+        )
+    except (serial.SerialException, ValueError) as exc:
+        available = "、".join(port.device for port in list_ports.comports()) or "无"
+        raise SystemExit(
+            f"串口连接失败：{exc}\n"
+            f"当前可见串口：{available}\n"
+            "请连接 USB TTL 或使用 --port 指定正确设备。"
+        ) from exc
 
     try:
-        connection_context = nullcontext()
-        if args.port is not None and not args.dry_run:
-            connection_context = serial.serial_for_url(
-                args.port, baudrate=args.baudrate, timeout=1, write_timeout=1,
-            )
-        with connection_context as connection:
-            if connection is None:
-                print("DRY RUN: 仅显示指令", flush=True)
-            else:
-                print(f"串口已打开：{args.port} ({args.baudrate} bps)", flush=True)
+        with connection:
+            print(f"串口已打开：{port} ({args.baudrate} bps)", flush=True)
 
+            os.environ.setdefault("ULTRALYTICS_SAFE_LOAD", "1")
+            from ultralytics import YOLO
+
+            pose_model = YOLO(str(POSE_MODEL))
+            gesture_model = YOLO(str(GESTURE_MODEL))
             controller = RobotController(connection, args.direction.upper())
             run_recognition(args, pose_model, gesture_model, controller)
-    except (serial.SerialException, ValueError) as exc:
-        raise SystemExit(f"程序退出：{exc}") from exc
+    except serial.SerialException as exc:
+        raise SystemExit(f"串口通信失败：{exc}") from exc
 
 
 if __name__ == "__main__":

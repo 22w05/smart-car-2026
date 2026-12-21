@@ -12,5 +12,5 @@ if [[ ! -f models/yolo26s-pose-hands.pt || ! -f models/yolo26n_hand-gesture_12c_
     exit 1
 fi
 
-printf '手势识别已启动。握拳转向，松开停止，V 字切换方向标志。按 Q 退出。\n'
+printf '手势识别启动，默认检查串口。握拳转向，松开停止，V 字切换方向标志。按 Q 退出。\n'
 exec ./.venv-yolo/bin/python code/gesture_recognition.py "$@"
